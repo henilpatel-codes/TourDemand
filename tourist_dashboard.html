@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TourDemand Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a1120;
+  --bg-elevated:#0d1526;
+  --surface:#121c30;
+  --surface-hover:#16223a;
+  --border:#213154;
+  --border-soft:#1a2740;
+  --text:#e8edf6;
+  --text-dim:#93a3c2;
+  --text-faint:#5c6d8f;
+  --accent:#2dd4bf;
+  --accent-dim:#1a8577;
+  --accent-glow:rgba(45,212,191,0.14);
+  --positive:#34d399;
+  --positive-glow:rgba(52,211,153,0.12);
+  --negative:#f87171;
+  --negative-glow:rgba(248,113,113,0.12);
+  --neutral:#fbbf24;
+  --neutral-glow:rgba(251,191,36,0.12);
+  --radius:14px;
+  --radius-sm:9px;
+  --font-display:'Sora',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:14.5px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 900px 500px at 85% -10%, rgba(45,212,191,0.08), transparent 60%),
+    radial-gradient(ellipse 700px 500px at -5% 40%, rgba(45,212,191,0.05), transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+
+a{color:inherit;}
+
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-faint);}
+
+/* ---------- Layout ---------- */
+.app{
+  display:grid;
+  grid-template-columns:248px 1fr;
+  min-height:100vh;
+  position:relative;
+  z-index:1;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  background:var(--bg-elevated);
+  border-right:1px solid var(--border-soft);
+  padding:22px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 10px 22px 10px;
+}
+
+.brand-mark{
+  width:34px;height:34px;
+  border-radius:9px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-dim));
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.brand-mark svg{width:19px;height:19px;stroke:#03231f;}
+
+.brand-text{display:flex;flex-direction:column;line-height:1.2;}
+.brand-text .name{font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:0.2px;}
+.brand-text .tag{font-size:10.5px;color:var(--text-faint);letter-spacing:0.4px;text-transform:uppercase;margin-top:2px;}
+
+.nav-label{
+  font-size:10.5px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:var(--text-faint);
+  padding:16px 12px 6px 12px;
+}
+
+.nav-item{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:9px 12px;
+  border-radius:var(--radius-sm);
+  color:var(--text-dim);
+  cursor:pointer;
+  font-size:13.5px;
+  font-weight:500;
+  border:1px solid transparent;
+  transition:background .12s ease, color .12s ease;
+  user-select:none;
+}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:0.85;}
+.nav-item:hover{background:var(--surface);color:var(--text);}
+.nav-item.active{
+  background:var(--accent-glow);
+  color:var(--accent);
+  border-color:rgba(45,212,191,0.25);
+}
+.nav-item.active svg{opacity:1;}
+
+.sidebar-foot{
+  margin-top:auto;
+  padding:14px 12px;
+  border-top:1px solid var(--border-soft);
+  font-size:11px;
+  color:var(--text-faint);
+  line-height:1.6;
+}
+.sidebar-foot b{color:var(--text-dim);}
+
+/* ---------- Main ---------- */
+.main{padding:26px 34px 60px 34px;max-width:1400px;}
+
+.topbar{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  margin-bottom:26px;
+  gap:20px;
+  flex-wrap:wrap;
+}
+.topbar h1{
+  font-family:var(--font-display);
+  font-size:24px;
+  font-weight:700;
+  letter-spacing:0.2px;
+}
+.topbar p{color:var(--text-dim);font-size:13px;margin-top:4px;}
+.topbar .meta-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:7px 13px;
+  border-radius:20px;
+  font-size:12px;
+  color:var(--text-dim);
+  font-family:var(--font-mono);
+}
+.meta-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--positive);box-shadow:0 0 8px var(--positive);}
+
+.section{display:none;animation:fade .18s ease;}
+.section.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:translateY(0);}}
+
+.section-head{margin-bottom:18px;}
+.section-head h2{font-family:var(--font-display);font-size:18px;font-weight:600;}
+.section-head p{color:var(--text-dim);font-size:13px;margin-top:4px;max-width:760px;}
+
+/* ---------- Cards ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border-soft);
+  border-radius:var(--radius);
+  padding:20px;
+}
+
+.grid{display:grid;gap:16px;}
+.grid-5{grid-template-columns:repeat(5,1fr);}
+.grid-2{grid-template-columns:1fr 1fr;}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+@media(max-width:1180px){.grid-5{grid-template-columns:repeat(3,1fr);} .grid-2{grid-template-columns:1fr;} .grid-3{grid-template-columns:1fr 1fr;}}
+@media(max-width:720px){.grid-5{grid-template-columns:1fr 1fr;} .grid-3{grid-template-columns:1fr;}}
+
+/* KPI cards */
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--border-soft);
+  border-radius:var(--radius);
+  padding:18px 18px 16px 18px;
+  position:relative;
+  overflow:hidden;
+}
+.kpi .label{font-size:11.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.6px;font-weight:600;}
+.kpi .value{font-family:var(--font-display);font-size:27px;font-weight:700;margin-top:9px;letter-spacing:-0.3px;}
+.kpi .sub{font-size:11.5px;color:var(--text-faint);margin-top:5px;font-family:var(--font-mono);}
+.kpi .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--border-soft);}
+.kpi .bar i{display:block;height:100%;background:var(--accent);}
+.kpi.pos .bar i{background:var(--positive);}
+.kpi.neg .bar i{background:var(--negative);}
+.kpi.neu .bar i{background:var(--neutral);}
+.kpi.pos .value{color:var(--positive);}
+.kpi.neg .value{color:var(--negative);}
+.kpi.neu .value{color:var(--neutral);}
+
+/* chart card */
+.chart-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px;}
+.chart-card h3{font-family:var(--font-display);font-size:14.5px;font-weight:600;margin-bottom:2px;}
+.chart-card .desc{font-size:12px;color:var(--text-faint);margin-bottom:14px;}
+.chart-wrap{position:relative;height:280px;}
+.chart-wrap.tall{height:400px;}
+.chart-wrap.short{height:200px;}
+
+/* pipeline strip (signature element) */
+.pipeline{
+  display:flex;align-items:center;gap:0;
+  background:var(--surface);
+  border:1px solid var(--border-soft);
+  border-radius:var(--radius);
+  padding:22px 20px;
+  margin-bottom:20px;
+  overflow-x:auto;
+}
+.pipe-step{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  min-width:128px;padding:0 6px;flex-shrink:0;
+}
+.pipe-icon{
+  width:42px;height:42px;border-radius:11px;
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:9px;
+}
+.pipe-icon svg{width:20px;height:20px;stroke:var(--accent);}
+.pipe-step .t{font-family:var(--font-display);font-size:12.5px;font-weight:600;}
+.pipe-step .d{font-size:10.5px;color:var(--text-faint);margin-top:2px;line-height:1.4;}
+.pipe-arrow{color:var(--text-faint);font-size:16px;flex-shrink:0;padding:0 10px;margin-bottom:24px;}
+
+/* highlight strip */
+.highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;}
+@media(max-width:900px){.highlights{grid-template-columns:1fr;}}
+.hl{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:16px 18px;display:flex;gap:13px;align-items:flex-start;}
+.hl-ico{width:34px;height:34px;border-radius:9px;background:var(--accent-glow);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.hl-ico svg{width:17px;height:17px;stroke:var(--accent);}
+.hl .t{font-size:12px;color:var(--text-faint);}
+.hl .v{font-family:var(--font-display);font-weight:600;font-size:14.5px;margin-top:2px;}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{
+  text-align:left;color:var(--text-faint);font-weight:600;font-size:11px;
+  text-transform:uppercase;letter-spacing:0.5px;
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:var(--surface);
+}
+td{padding:11px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);vertical-align:top;}
+tr:hover td{background:var(--surface-hover);color:var(--text);}
+.table-scroll{max-height:460px;overflow-y:auto;border:1px solid var(--border-soft);border-radius:var(--radius-sm);}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;font-family:var(--font-mono);}
+.badge.Positive{background:var(--positive-glow);color:var(--positive);}
+.badge.Negative{background:var(--negative-glow);color:var(--negative);}
+.badge.Neutral{background:var(--neutral-glow);color:var(--neutral);}
+
+.mono{font-family:var(--font-mono);}
+
+/* controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+select,input[type="text"]{
+  background:var(--bg-elevated);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:9px 12px;
+  border-radius:var(--radius-sm);
+  font-size:13px;
+  font-family:var(--font-body);
+  outline:none;
+}
+select:focus,input[type="text"]:focus{border-color:var(--accent);}
+input[type="text"]{min-width:240px;flex:1;}
+.btn{
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  padding:9px 15px;
+  border-radius:var(--radius-sm);
+  font-size:13px;
+  cursor:pointer;
+  font-family:var(--font-body);
+  transition:background .12s ease,color .12s ease;
+}
+.btn:hover{background:var(--surface-hover);color:var(--text);}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+.result-count{font-size:12.5px;color:var(--text-faint);margin-left:auto;font-family:var(--font-mono);}
+
+.pagination{display:flex;align-items:center;gap:10px;margin-top:14px;justify-content:flex-end;font-size:12.5px;color:var(--text-dim);}
+
+/* review text cell */
+.review-cell{max-width:520px;color:var(--text-dim);}
+.rating-stars{color:var(--neutral);font-family:var(--font-mono);letter-spacing:1px;}
+
+/* location / R plots / tech */
+.notice{
+  background:var(--surface);
+  border:1px dashed var(--border);
+  border-radius:var(--radius);
+  padding:26px;
+  text-align:center;
+  color:var(--text-dim);
+}
+.notice svg{width:30px;height:30px;stroke:var(--text-faint);margin-bottom:10px;}
+.notice h3{font-family:var(--font-display);color:var(--text);font-size:15px;margin-bottom:6px;}
+.notice code{font-family:var(--font-mono);background:var(--bg-elevated);padding:2px 7px;border-radius:5px;font-size:12px;color:var(--accent);}
+
+.plot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+@media(max-width:900px){.plot-grid{grid-template-columns:1fr;}}
+.plot-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);overflow:hidden;}
+.plot-card img{width:100%;display:block;background:#fff;}
+.plot-card .cap{padding:12px 16px;font-size:12.5px;color:var(--text-dim);font-weight:500;}
+
+.tech-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media(max-width:900px){.tech-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.tech-grid{grid-template-columns:1fr;}}
+.tech-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);padding:18px;}
+.tech-card .ico{width:36px;height:36px;border-radius:9px;background:var(--accent-glow);display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.tech-card .ico svg{width:18px;height:18px;stroke:var(--accent);}
+.tech-card h4{font-family:var(--font-display);font-size:13.5px;font-weight:600;margin-bottom:6px;}
+.tech-card p{font-size:12px;color:var(--text-faint);line-height:1.6;}
+
+.footnote{margin-top:26px;font-size:11.5px;color:var(--text-faint);text-align:center;}
+
+@media(max-width:880px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:relative;height:auto;flex-direction:row;overflow-x:auto;padding:12px;}
+  .brand{padding:4px 10px;}
+  .nav-label{display:none;}
+  .sidebar-foot{display:none;}
+  .nav-item{white-space:nowrap;}
+  .main{padding:20px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-7-7 18-2-8-8-2z"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="name">TourDemand</span>
+        <span class="tag">Analytics</span>
+      </div>
+    </div>
+
+    <div class="nav-label">Analyze</div>
+    <div class="nav-item active" data-tab="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Overview
+    </div>
+    <div class="nav-item" data-tab="ratings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.6L22 9.3l-5 4.8L18.2 21 12 17.3 5.8 21 7 14.1 2 9.3l7.1-.7z"/></svg>
+      Rating Analysis
+    </div>
+    <div class="nav-item" data-tab="sentiment">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
+      Sentiment Analysis
+    </div>
+    <div class="nav-item" data-tab="mapreduce">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+      MapReduce Words
+    </div>
+    <div class="nav-item" data-tab="explorer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      Review Explorer
+    </div>
+    <div class="nav-item" data-tab="location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Location Insights
+    </div>
+
+    <div class="nav-label">Pipeline</div>
+    <div class="nav-item" data-tab="ranalysis">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 4 5-8"/></svg>
+      R Visualizations
+    </div>
+    <div class="nav-item" data-tab="tech">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 4.5v9L12 20l-9-4.5v-9z"/><path d="M12 11v9M3 6.5l9 4.5 9-4.5"/></svg>
+      Technology Used
+    </div>
+
+    <div class="sidebar-foot">
+      Built on the existing <b>Python + MapReduce + R</b> pipeline.<br>
+      Data refreshes each time <b>dashboard.py</b> runs.
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h1>TourDemand Analytics</h1>
+        <p>Tourist &amp; hotel review analytics — driven by the processed dataset, MapReduce word-frequency pipeline, and R visualizations.</p>
+      </div>
+      <div class="meta-pill"><span class="dot"></span><span id="genTimestamp">generated —</span></div>
+    </div>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="section active" id="overview">
+      <div class="pipeline" id="pipelineStrip"></div>
+
+      <div class="grid grid-5" id="kpiRow"></div>
+
+      <div class="highlights" id="highlightRow"></div>
+    </section>
+
+    <!-- ============ RATING ANALYSIS ============ -->
+    <section class="section" id="ratings">
+      <div class="section-head">
+        <h2>Rating Analysis</h2>
+        <p>Distribution of the 1–5 star ratings across all processed reviews, computed live from <code class="mono">processed_reviews.csv</code>.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="chart-card">
+          <h3>Rating Distribution</h3>
+          <div class="desc">Number of reviews per star rating</div>
+          <div class="chart-wrap tall"><canvas id="ratingChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Rating Breakdown</h3>
+          <div class="desc">Count and share of total reviews per rating</div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Rating</th><th>Count</th><th>Share</th></tr></thead>
+              <tbody id="ratingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SENTIMENT ANALYSIS ============ -->
+    <section class="section" id="sentiment">
+      <div class="section-head">
+        <h2>Sentiment Analysis</h2>
+        <p>Review sentiment classified by VADER in <code class="mono">analysis.py</code>, aggregated here from <code class="mono">processed_reviews.csv</code>.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="chart-card">
+          <h3>Sentiment Split</h3>
+          <div class="desc">Positive / Negative / Neutral share of all reviews</div>
+          <div class="chart-wrap tall"><canvas id="sentimentChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Average Rating by Sentiment</h3>
+          <div class="desc">Mean star rating within each sentiment class</div>
+          <div class="chart-wrap tall"><canvas id="avgRatingBySentimentChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MAPREDUCE ============ -->
+    <section class="section" id="mapreduce">
+      <div class="section-head">
+        <h2>MapReduce Word Frequency Analysis</h2>
+        <p>Produced by the local MapReduce pipeline (<code class="mono">mapreduce/mapper.py</code> → shuffle &amp; sort → <code class="mono">mapreduce/reducer.py</code>) over every review, and read here directly from <code class="mono">mapreduce/word_frequency_mapreduce.csv</code>.</p>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:16px;" id="mrMetaRow"></div>
+
+      <div class="chart-card" style="margin-bottom:16px;">
+        <h3>Top 15 Frequently Discussed Words</h3>
+        <div class="desc">Highest-frequency terms emitted by the reduce phase</div>
+        <div class="chart-wrap tall"><canvas id="wordFreqChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <h3>Word Frequency Table</h3>
+        <div class="desc">Search the full MapReduce output</div>
+        <div class="controls">
+          <input type="text" id="wordSearch" placeholder="Search a word, e.g. 'breakfast'...">
+          <span class="result-count" id="wordResultCount"></span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Word</th><th>Frequency</th></tr></thead>
+            <tbody id="wordTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REVIEW EXPLORER ============ -->
+    <section class="section" id="explorer">
+      <div class="section-head">
+        <h2>Review Explorer</h2>
+        <p>Filter and search the full set of processed reviews. KPIs, the mini rating chart, and the table below all update live from <code class="mono">processed_reviews.csv</code>.</p>
+      </div>
+
+      <div class="controls">
+        <select id="filterRating">
+          <option value="All">All Ratings</option>
+          <option value="1">1 star</option>
+          <option value="2">2 stars</option>
+          <option value="3">3 stars</option>
+          <option value="4">4 stars</option>
+          <option value="5">5 stars</option>
+        </select>
+        <select id="filterSentiment">
+          <option value="All">All Sentiments</option>
+          <option value="Positive">Positive</option>
+          <option value="Neutral">Neutral</option>
+          <option value="Negative">Negative</option>
+        </select>
+        <input type="text" id="filterKeyword" placeholder="Search review text...">
+        <button class="btn" id="resetFilters">Reset</button>
+        <span class="result-count" id="explorerResultCount"></span>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:16px;" id="explorerKpiRow"></div>
+
+      <div class="chart-card" style="margin-bottom:16px;">
+        <h3>Filtered Rating Distribution</h3>
+        <div class="desc">Recomputed for the current filter selection</div>
+        <div class="chart-wrap short"><canvas id="explorerRatingChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <h3>Matching Reviews</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th style="width:56%">Review</th><th>Rating</th><th>Sentiment</th></tr></thead>
+            <tbody id="explorerTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="pageInfo"></span>
+          <button class="btn" id="prevPage">← Prev</button>
+          <button class="btn" id="nextPage">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LOCATION ============ -->
+    <section class="section" id="location">
+      <div class="section-head">
+        <h2>Location / Hotel Insights</h2>
+        <p>Reads whatever structured location or hotel column is present in the dataset — nothing here is invented.</p>
+      </div>
+      <div id="locationContent"></div>
+    </section>
+
+    <!-- ============ R ANALYSIS ============ -->
+    <section class="section" id="ranalysis">
+      <div class="section-head">
+        <h2>R / dplyr / ggplot2 Visualizations</h2>
+        <p>Generated separately by <code class="mono">r_analysis/visualize.R</code> using <b>R</b>, <b>dplyr</b> (grouping/summarising) and <b>ggplot2</b> (plotting), then displayed here from <code class="mono">r_analysis/plots/</code>.</p>
+      </div>
+      <div id="rPlotsContent"></div>
+    </section>
+
+    <!-- ============ TECHNOLOGY ============ -->
+    <section class="section" id="tech">
+      <div class="section-head">
+        <h2>Technology Used</h2>
+        <p>How each part of this Big Data pipeline was built.</p>
+      </div>
+      <div class="tech-grid">
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 4.5v9L12 20l-9-4.5v-9z"/></svg></div>
+          <h4>Python (pandas)</h4>
+          <p>Data cleaning and preprocessing of the raw TripAdvisor reviews in <span class="mono">analysis.py</span> — loading, text handling, and writing the processed dataset.</p>
+        </div>
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg></div>
+          <h4>VADER Sentiment</h4>
+          <p>Rule-based sentiment scoring (<span class="mono">vaderSentiment</span>) classifies every review as Positive, Negative, or Neutral.</p>
+        </div>
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></div>
+          <h4>MapReduce</h4>
+          <p>A local Map → Shuffle/Sort → Reduce pipeline (<span class="mono">mapreduce/</span>) computes word frequencies across all reviews, run as separate processes connected by pipes — the same contract as Hadoop Streaming, without requiring a Hadoop cluster.</p>
+        </div>
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 4 5-8"/></svg></div>
+          <h4>R / dplyr / ggplot2</h4>
+          <p><span class="mono">r_analysis/visualize.R</span> re-processes the same dataset with dplyr (group/summarise) and renders charts with ggplot2.</p>
+        </div>
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l1.5 17L12 22l6.5-2L20 3H4z"/><path d="M8 8h8M8.5 12h7l-.5 6-3 1-3-1-.3-3.5"/></svg></div>
+          <h4>HTML / CSS / JavaScript</h4>
+          <p>This dashboard itself: a static page generated by <span class="mono">dashboard.py</span>, styled with plain CSS, and made interactive with vanilla JS + Chart.js — no server or Streamlit required.</p>
+        </div>
+        <div class="tech-card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div>
+          <h4>Chart.js</h4>
+          <p>Renders all rating, sentiment, and word-frequency charts client-side from the data <span class="mono">dashboard.py</span> embeds in <span class="mono">dashboard_data.js</span>.</p>
+        </div>
+      </div>
+      <p class="footnote">This project uses a local, in-process MapReduce simulation for coursework purposes — it does not run on Hadoop, HDFS, or a cluster.</p>
+    </section>
+
+    <div class="footnote">TourDemand Analytics · dashboard regenerated by <span class="mono">dashboard.py</span> from the live CSV outputs</div>
+  </main>
+</div>
+
+<script src="dashboard_data.js"></script>
+<script>
+(function(){
+  const D = (typeof DASHBOARD_DATA !== 'undefined') ? DASHBOARD_DATA : null;
+
+  if(!D){
+    document.querySelector('.main').innerHTML =
+      '<div class="notice"><h3>No data found</h3><p>dashboard_data.js failed to load. Run <code>python dashboard.py</code> to regenerate it.</p></div>';
+    return;
+  }
+
+  const fmt = n => Number(n).toLocaleString();
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const CHART_COLORS = { grid:'#1a2740', text:'#93a3c2' };
+  Chart.defaults.color = CHART_COLORS.text;
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.borderColor = CHART_COLORS.grid;
+
+  // ---------- Sidebar nav ----------
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('.section');
+  navItems.forEach(item=>{
+    item.addEventListener('click', ()=>{
+      navItems.forEach(n=>n.classList.remove('active'));
+      sections.forEach(s=>s.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById(item.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---------- Top bar timestamp ----------
+  document.getElementById('genTimestamp').textContent = 'generated ' + (D.generatedAt || '—');
+
+  // ---------- Pipeline strip (signature element) ----------
+  const pipeSteps = [
+    {t:'Raw Reviews', d:'tripadvisor_hotel_reviews.csv', icon:'<path d="M4 3h12l4 4v14H4z"/><path d="M14 3v5h5"/>'},
+    {t:'Python + VADER', d:'analysis.py sentiment & cleaning', icon:'<path d="M12 2l9 4.5v9L12 20l-9-4.5v-9z"/>'},
+    {t:'MapReduce', d:'Map → Shuffle/Sort → Reduce', icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/>'},
+    {t:'R / dplyr / ggplot2', d:'Group, summarise, plot', icon:'<path d="M3 3v18h18"/><path d="M7 15l4-6 3 4 5-8"/>'},
+    {t:'Dashboard', d:'This live view', icon:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'},
+  ];
+  const pipeEl = document.getElementById('pipelineStrip');
+  pipeSteps.forEach((s,i)=>{
+    const step = document.createElement('div');
+    step.className = 'pipe-step';
+    step.innerHTML = `<div class="pipe-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.icon}</svg></div><div class="t">${s.t}</div><div class="d">${s.d}</div>`;
+    pipeEl.appendChild(step);
+    if(i < pipeSteps.length-1){
+      const arrow = document.createElement('div');
+      arrow.className = 'pipe-arrow';
+      arrow.textContent = '→';
+      pipeEl.appendChild(arrow);
+    }
+  });
+
+  // ---------- KPI cards ----------
+  const k = D.kpis;
+  const kpiDefs = [
+    {label:'Total Reviews', value:fmt(k.total), sub:'processed_reviews.csv', cls:''},
+    {label:'Average Rating', value:k.avgRating + ' / 5', sub:'mean across all reviews', cls:''},
+    {label:'Positive Reviews', value:fmt(k.positive), sub:k.positivePct + '% of total', cls:'pos'},
+    {label:'Negative Reviews', value:fmt(k.negative), sub:k.negativePct + '% of total', cls:'neg'},
+    {label:'Neutral Reviews', value:fmt(k.neutral), sub:k.neutralPct + '% of total', cls:'neu'},
+  ];
+  const kpiRow = document.getElementById('kpiRow');
+  kpiDefs.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'kpi ' + c.cls;
+    el.innerHTML = `<div class="label">${c.label}</div><div class="value">${c.value}</div><div class="sub">${c.sub}</div><div class="bar"><i style="width:100%"></i></div>`;
+    kpiRow.appendChild(el);
+  });
+
+  // ---------- Highlights ----------
+  const topRatingEntry = Object.entries(D.ratingDistribution).sort((a,b)=>b[1]-a[1])[0];
+  const topWord = D.topWords15[0] || ['—',0];
+  const dominantSentiment = ['Positive','Negative','Neutral'].map(s=>[s,k[s.toLowerCase()]]).sort((a,b)=>b[1]-a[1])[0];
+  const hlDefs = [
+    {icon:'<path d="M12 2l2.9 6.6L22 9.3l-5 4.8L18.2 21 12 17.3 5.8 21 7 14.1 2 9.3l7.1-.7z"/>', t:'Most common rating', v:topRatingEntry[0] + ' stars (' + fmt(topRatingEntry[1]) + ' reviews)'},
+    {icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/>', t:'Most discussed word (MapReduce)', v:'"' + topWord[0] + '" — ' + fmt(topWord[1]) + ' mentions'},
+    {icon:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/>', t:'Dominant sentiment', v:dominantSentiment[0] + ' (' + k[dominantSentiment[0].toLowerCase()+'Pct'] + '%)'},
+  ];
+  const hlRow = document.getElementById('highlightRow');
+  hlDefs.forEach(h=>{
+    const el = document.createElement('div');
+    el.className = 'hl';
+    el.innerHTML = `<div class="hl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${h.icon}</svg></div><div><div class="t">${h.t}</div><div class="v">${h.v}</div></div>`;
+    hlRow.appendChild(el);
+  });
+
+  // ---------- Rating chart + table ----------
+  const ratingLabels = Object.keys(D.ratingDistribution).sort();
+  const ratingValues = ratingLabels.map(l=>D.ratingDistribution[l]);
+  new Chart(document.getElementById('ratingChart'), {
+    type:'bar',
+    data:{ labels:ratingLabels.map(l=>l+' star'), datasets:[{ label:'Reviews', data:ratingValues, backgroundColor:'#2dd4bf', borderRadius:6, maxBarThickness:52 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:CHART_COLORS.grid}, beginAtZero:true} } }
+  });
+  const ratingTbody = document.getElementById('ratingTableBody');
+  ratingLabels.forEach(l=>{
+    const c = D.ratingDistribution[l];
+    const share = k.total ? ((c/k.total)*100).toFixed(1) : '0.0';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${l} star</td><td class="mono">${fmt(c)}</td><td class="mono">${share}%</td>`;
+    ratingTbody.appendChild(tr);
+  });
+
+  // ---------- Sentiment chart ----------
+  new Chart(document.getElementById('sentimentChart'), {
+    type:'doughnut',
+    data:{ labels:['Positive','Negative','Neutral'], datasets:[{ data:[k.positive,k.negative,k.neutral], backgroundColor:['#34d399','#f87171','#fbbf24'], borderColor:'#121c30', borderWidth:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, cutout:'62%' }
+  });
+
+  // ---------- Avg rating by sentiment ----------
+  const arbs = D.avgRatingBySentiment;
+  const arbsLabels = Object.keys(arbs);
+  new Chart(document.getElementById('avgRatingBySentimentChart'), {
+    type:'bar',
+    data:{ labels:arbsLabels, datasets:[{ label:'Avg rating', data:arbsLabels.map(l=>arbs[l]), backgroundColor:arbsLabels.map(l=> l==='Positive'?'#34d399':l==='Negative'?'#f87171':'#fbbf24'), borderRadius:6, maxBarThickness:70 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ min:0, max:5, grid:{color:CHART_COLORS.grid} }, x:{grid:{display:false}} } }
+  });
+
+  // ---------- MapReduce ----------
+  document.getElementById('mrMetaRow').innerHTML = `
+    <div class="kpi"><div class="label">Unique Words</div><div class="value">${fmt(D.mapreduceMeta.uniqueWords)}</div><div class="sub">reduce phase output</div></div>
+    <div class="kpi"><div class="label">Total Word Occurrences</div><div class="value">${fmt(D.mapreduceMeta.totalOccurrences)}</div><div class="sub">summed across all reviews</div></div>
+    <div class="kpi"><div class="label">Reviews Processed</div><div class="value">${fmt(k.total)}</div><div class="sub">map phase input</div></div>
+  `;
+  const top15 = D.topWords15;
+  new Chart(document.getElementById('wordFreqChart'), {
+    type:'bar',
+    data:{ labels:top15.map(w=>w[0]).reverse(), datasets:[{ label:'Mentions', data:top15.map(w=>w[1]).reverse(), backgroundColor:'#2dd4bf', borderRadius:5 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:CHART_COLORS.grid}}, y:{grid:{display:false}} } }
+  });
+
+  function renderWordTable(filterText){
+    const tbody = document.getElementById('wordTableBody');
+    const q = (filterText||'').trim().toLowerCase();
+    const rows = D.wordTable.filter(w=>!q || w[0].toLowerCase().includes(q));
+    document.getElementById('wordResultCount').textContent = fmt(rows.length) + ' words';
+    tbody.innerHTML = rows.slice(0,300).map(w=>`<tr><td>${esc(w[0])}</td><td class="mono">${fmt(w[1])}</td></tr>`).join('');
+  }
+  renderWordTable('');
+  document.getElementById('wordSearch').addEventListener('input', e=>renderWordTable(e.target.value));
+
+  // ---------- Review Explorer ----------
+  const PAGE_SIZE = 25;
+  let explorerPage = 1;
+  const sentMap = {P:'Positive', N:'Negative', U:'Neutral'};
+
+  function getFilters(){
+    return {
+      rating: document.getElementById('filterRating').value,
+      sentiment: document.getElementById('filterSentiment').value,
+      keyword: document.getElementById('filterKeyword').value.trim().toLowerCase(),
+    };
+  }
+
+  function applyFilters(){
+    const f = getFilters();
+    return D.reviews.filter(r=>{
+      if(f.rating !== 'All' && String(r[1]) !== f.rating) return false;
+      if(f.sentiment !== 'All' && sentMap[r[2]] !== f.sentiment) return false;
+      if(f.keyword && !r[0].toLowerCase().includes(f.keyword)) return false;
+      return true;
+    });
+  }
+
+  let explorerChart = null;
+
+  function renderExplorer(){
+    const filtered = applyFilters();
+    const total = filtered.length;
+
+    // KPIs
+    const posC = filtered.filter(r=>r[2]==='P').length;
+    const negC = filtered.filter(r=>r[2]==='N').length;
+    const neuC = filtered.filter(r=>r[2]==='U').length;
+    const avgR = total ? (filtered.reduce((s,r)=>s+r[1],0)/total) : 0;
+
+    document.getElementById('explorerKpiRow').innerHTML = `
+      <div class="kpi"><div class="label">Matching Reviews</div><div class="value">${fmt(total)}</div><div class="sub">of ${fmt(k.total)} total</div></div>
+      <div class="kpi"><div class="label">Avg Rating (filtered)</div><div class="value">${avgR.toFixed(2)} / 5</div><div class="sub">within current filter</div></div>
+      <div class="kpi pos"><div class="label">Positive Share</div><div class="value">${total ? ((posC/total)*100).toFixed(1) : '0.0'}%</div><div class="sub">${fmt(posC)} positive · ${fmt(negC)} negative · ${fmt(neuC)} neutral</div></div>
+    `;
+
+    // mini rating chart
+    const dist = {1:0,2:0,3:0,4:0,5:0};
+    filtered.forEach(r=>dist[r[1]]++);
+    const labels = Object.keys(dist);
+    const values = labels.map(l=>dist[l]);
+    if(explorerChart){ explorerChart.data.datasets[0].data = values; explorerChart.update(); }
+    else{
+      explorerChart = new Chart(document.getElementById('explorerRatingChart'), {
+        type:'bar',
+        data:{ labels:labels.map(l=>l+' star'), datasets:[{ label:'Reviews', data:values, backgroundColor:'#2dd4bf', borderRadius:6, maxBarThickness:44 }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:CHART_COLORS.grid}, beginAtZero:true} } }
+      });
+    }
+
+    document.getElementById('explorerResultCount').textContent = fmt(total) + ' reviews match';
+
+    // table + pagination
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if(explorerPage > totalPages) explorerPage = totalPages;
+    const startIdx = (explorerPage-1) * PAGE_SIZE;
+    const pageRows = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+    const tbody = document.getElementById('explorerTableBody');
+    if(pageRows.length === 0){
+      tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--text-faint);padding:26px;">No reviews match the current filters.</td></tr>`;
+    } else {
+      tbody.innerHTML = pageRows.map(r=>{
+        const raw = r[0].length > 260 ? r[0].slice(0,260) + '…' : r[0];
+        const sentiment = sentMap[r[2]];
+        return `<tr><td class="review-cell" title="${esc(r[0])}">${esc(raw)}</td><td class="mono">${r[1]} / 5</td><td><span class="badge ${sentiment}">${sentiment}</span></td></tr>`;
+      }).join('');
+    }
+    document.getElementById('pageInfo').textContent = `Page ${explorerPage} of ${totalPages}`;
+  }
+
+  document.getElementById('filterRating').addEventListener('change', ()=>{explorerPage=1; renderExplorer();});
+  document.getElementById('filterSentiment').addEventListener('change', ()=>{explorerPage=1; renderExplorer();});
+  document.getElementById('filterKeyword').addEventListener('input', ()=>{explorerPage=1; renderExplorer();});
+  document.getElementById('resetFilters').addEventListener('click', ()=>{
+    document.getElementById('filterRating').value='All';
+    document.getElementById('filterSentiment').value='All';
+    document.getElementById('filterKeyword').value='';
+    explorerPage=1; renderExplorer();
+  });
+  document.getElementById('prevPage').addEventListener('click', ()=>{ if(explorerPage>1){explorerPage--; renderExplorer();} });
+  document.getElementById('nextPage').addEventListener('click', ()=>{ explorerPage++; renderExplorer(); });
+
+  renderExplorer();
+
+  // ---------- Location ----------
+  const locEl = document.getElementById('locationContent');
+  if(D.locationAnalytics){
+    const la = D.locationAnalytics;
+    locEl.innerHTML = `
+      <div class="grid grid-2">
+        <div class="chart-card">
+          <h3>Top ${la.topByCount.length} by Review Count</h3>
+          <div class="desc">Column detected: <span class="mono">${esc(la.column)}</span></div>
+          <div class="table-scroll"><table><thead><tr><th>${esc(la.column)}</th><th>Reviews</th></tr></thead>
+          <tbody>${la.topByCount.map(r=>`<tr><td>${esc(r[0])}</td><td class="mono">${fmt(r[1])}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+        <div class="chart-card">
+          <h3>Average Rating by ${esc(la.column)}</h3>
+          <div class="table-scroll"><table><thead><tr><th>${esc(la.column)}</th><th>Avg Rating</th></tr></thead>
+          <tbody>${la.avgRatingByLocation.map(r=>`<tr><td>${esc(r[0])}</td><td class="mono">${r[1]}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+      </div>
+    `;
+  } else {
+    locEl.innerHTML = `
+      <div class="notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <h3>No structured location data available</h3>
+        <p>The current dataset (<code>tripadvisor_hotel_reviews.csv</code> / <code>processed_reviews.csv</code>) contains only <code>Review</code>, <code>Rating</code>, and <code>Sentiment</code> columns — there is no hotel name, city, or location field to analyze.</p>
+        <p style="margin-top:10px;">If a structured location or hotel column is added to the dataset, this section will automatically detect it and show top locations by review count, average rating by location, and sentiment by location the next time <code>dashboard.py</code> runs — no dashboard code changes needed.</p>
+      </div>
+    `;
+  }
+
+  // ---------- R plots ----------
+  const rEl = document.getElementById('rPlotsContent');
+  if(D.rPlots && D.rPlots.length){
+    rEl.innerHTML = `<div class="plot-grid">${D.rPlots.map(p=>`
+      <div class="plot-card">
+        <img src="${esc(p.file)}" alt="${esc(p.title)}" loading="lazy">
+        <div class="cap">${esc(p.title)}</div>
+      </div>`).join('')}</div>`;
+  } else {
+    rEl.innerHTML = `
+      <div class="notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 4 5-8"/></svg>
+        <h3>No R plots found yet</h3>
+        <p>Run <code>Rscript visualize.R</code> from inside the <code>r_analysis/</code> folder. It reads <code>processed_reviews.csv</code> and <code>mapreduce/word_frequency_mapreduce.csv</code>, and saves PNGs into <code>r_analysis/plots/</code>.</p>
+        <p style="margin-top:10px;">Re-run <code>python dashboard.py</code> afterward and the generated charts will appear here automatically.</p>
+      </div>
+    `;
+  }
+
+})();
+</script>
+</body>
+</html>

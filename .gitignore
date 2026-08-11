@@ -1,0 +1,14 @@
+# Generated intermediate files (safe to regenerate by running the scripts)
+mapreduce/reviews_input.txt
+r_analysis/plots/*.png
+plots/python/*.png
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
